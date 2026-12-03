@@ -8,6 +8,8 @@ const PAYS = {
 };
 // Clé gratuite CARTO (carto.com/basemaps/apikey) : si elle est renseignée, le fond Positron remplace OpenStreetMap.
 const CARTO_CLE = "";
+// Version des données : à changer à chaque mise à jour des fichiers de data/ (ils sont gardés un jour en cache).
+const VERSION_DONNEES = "2026-12-03-37p";
 const etat = { param: null, periode: "moy", zones: null, stations: null, couche: null, choisie: null, detail: {} };
 const logo = new Image();
 logo.src = "img/logo-ccnts.png";
@@ -18,8 +20,8 @@ const unite = (p) => (PARAMS[p].legende.match(/\(([^)]+)\)/) || ["", ""])[1];
 
 async function charger() {
   const [stations, zones] = await Promise.all([
-    fetch("data/stations.json").then((r) => r.json()),
-    fetch("data/zones.geojson").then((r) => r.json()),
+    fetch(`data/stations.json?v=${VERSION_DONNEES}`).then((r) => r.json()),
+    fetch(`data/zones.geojson?v=${VERSION_DONNEES}`).then((r) => r.json()),
   ]);
   etat.stations = stations;
   etat.zones = zones;
@@ -55,7 +57,7 @@ const enCours = {};
 function chargerParam(p) {
   if (etat.stations.v[p]) return Promise.resolve();
   if (!enCours[p]) {
-    enCours[p] = fetch(`data/params/${p}.json`).then((r) => r.json()).then((series) => {
+    enCours[p] = fetch(`data/params/${p}.json?v=${VERSION_DONNEES}`).then((r) => r.json()).then((series) => {
       etat.stations.v[p] = series;
       etat.stations.moy[p] = series.map((serie) => {
         const ok = serie.filter((x) => x != null);
@@ -252,7 +254,7 @@ function graphique(f) {
 }
 
 async function zonesDetaillees(iso) {
-  if (!etat.detail[iso]) etat.detail[iso] = fetch(`data/zones/${iso}.geojson`).then((r) => r.json());
+  if (!etat.detail[iso]) etat.detail[iso] = fetch(`data/zones/${iso}.geojson?v=${VERSION_DONNEES}`).then((r) => r.json());
   return etat.detail[iso];
 }
 
