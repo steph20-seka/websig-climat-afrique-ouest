@@ -7,6 +7,8 @@ Chaque visiteur choisit un paramètre et une période, clique sur sa zone (ou la
 voit sa valeur et son évolution, puis télécharge la carte de la zone en PNG ou en PDF, au modèle de
 mise en page du CCNTS.
 
+**Site : https://websig-climat-afrique-ouest.vercel.app**
+
 ## Contenu
 
 - `site/` : le site (HTML, CSS, JavaScript, données), publié tel quel.
