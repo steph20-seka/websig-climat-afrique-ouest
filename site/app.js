@@ -6,7 +6,9 @@ const PAYS = {
   CIV: "Côte d'Ivoire", MLI: "Mali", BFA: "Burkina Faso", GHA: "Ghana", GIN: "Guinée", LBR: "Libéria",
   SLE: "Sierra Leone", SEN: "Sénégal", TGO: "Togo", BEN: "Bénin", NER: "Niger",
 };
-const etat = { param: "PRECTOTCORR", periode: "moy", zones: null, stations: null, couche: null, choisie: null, detail: {} };
+// Clé gratuite CARTO (carto.com/basemaps/apikey) : si elle est renseignée, le fond Positron remplace OpenStreetMap.
+const CARTO_CLE = "";
+const etat = { param: null, periode: "moy", zones: null, stations: null, couche: null, choisie: null, detail: {} };
 const logo = new Image();
 logo.src = "img/logo-ccnts.png";
 
@@ -89,8 +91,12 @@ let carte, legende, coucheStations;
 
 function initInterface() {
   const selP = document.getElementById("param");
+  // Aucun paramètre au départ : la carte reste neutre tant que le visiteur n'a pas fait ses choix.
+  const vide = new Option("Choisir un paramètre…", "");
+  vide.disabled = true;
+  selP.add(vide);
   for (const p of etat.stations.params) selP.add(new Option(PARAMS[p].titre, p));
-  selP.value = etat.param;
+  selP.value = "";
   const selA = document.getElementById("annee");
   selA.add(new Option(texteperiode("moy"), "moy"));
   etat.stations.annees.forEach((a, i) => selA.add(new Option(String(a), i)));
@@ -118,14 +124,23 @@ function initInterface() {
   };
 
   carte = L.map("carte", { preferCanvas: true }).setView([12.5, -3], 5);
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-    attribution: "© OpenStreetMap, © CARTO · Limites GADM 4.1 · Climat NASA POWER", maxZoom: 13,
-  }).addTo(carte);
+  const fond = CARTO_CLE
+    ? L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}{r}.png?key=${CARTO_CLE}`, {
+      attribution: "© contributeurs OpenStreetMap, © CARTO · Limites GADM 4.1 · Climat NASA POWER", maxZoom: 13,
+    })
+    // Fond OpenStreetMap sans clé, passé en gris clair pour ne pas concurrencer les couleurs des données.
+    : L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: '© <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a> · Limites GADM 4.1 · Climat NASA POWER',
+      maxZoom: 13, className: "fond-gris",
+    });
+  fond.addTo(carte);
   etat.couche = L.geoJSON(etat.zones, {
-    style: () => ({ weight: 0.5, color: "#7a7a7a", fillOpacity: 0.85 }),
+    style: () => ({ weight: 0.5, color: "#7a7a7a", fillColor: "#ffffff", fillOpacity: 0 }),
     onEachFeature: (f, layer) => {
       layer.on("click", () => choisir(f));
-      layer.bindTooltip(() => `${f.properties.n} : ${fmt(valeurZone(f, etat.param, etat.periode), decimales(etat.param))} ${unite(etat.param)}`, { sticky: true });
+      layer.bindTooltip(() => (pret()
+        ? `${f.properties.n} : ${fmt(valeurZone(f, etat.param, etat.periode), decimales(etat.param))} ${unite(etat.param)}`
+        : f.properties.n), { sticky: true });
     },
   }).addTo(carte);
   coucheStations = L.layerGroup(etat.stations.lon.map((x, i) => L.circleMarker([etat.stations.lat[i], x], { radius: 2, color: "#800020", weight: 1, fillOpacity: 1 })));
@@ -139,12 +154,24 @@ function initInterface() {
   rafraichir();
 }
 
+// Les couleurs n'apparaissent qu'une fois la zone et le paramètre choisis.
+const pret = () => Boolean(etat.param && etat.choisie);
+
 function rafraichir() {
+  const boutons = document.querySelectorAll(".telecharger button");
+  boutons.forEach((b) => (b.disabled = !pret()));
+  if (!pret()) {
+    etat.couche.eachLayer((layer) => layer.setStyle({ fillOpacity: 0 }));
+    legende.getContainer().style.display = "none";
+    if (etat.choisie) afficherFiche(etat.choisie);
+    return;
+  }
+  legende.getContainer().style.display = "";
   const p = etat.param, per = etat.periode;
   const vals = etat.zones.features.map((f) => valeurZone(f, p, per));
   const cl = classesCarte(vals, p);
   const couleurs = couleursClasses(PALETTES[PARAMS[p].palette], cl.breaks.length + 1);
-  etat.couche.eachLayer((layer) => layer.setStyle({ fillColor: couleurPour(valeurZone(layer.feature, p, per), cl, couleurs) }));
+  etat.couche.eachLayer((layer) => layer.setStyle({ fillColor: couleurPour(valeurZone(layer.feature, p, per), cl, couleurs), fillOpacity: 0.85 }));
   const labels = libellesClasses(cl.breaks, cl.decimals);
   legende.getContainer().innerHTML = `<b>${PARAMS[p].legende}<br>${texteperiode(per)}</b>`
     + labels.map((l, i) => `<div><i style="background:${couleurs[i]}"></i>${l}</div>`).join("");
@@ -158,15 +185,22 @@ function choisir(f) {
     layer.setStyle({ weight: sel ? 2.5 : 0.5, color: sel ? "#000" : "#7a7a7a" });
     if (sel) layer.bringToFront();
   });
-  afficherFiche(f);
+  rafraichir();
 }
 
 function afficherFiche(f) {
-  const p = etat.param, d = decimales(p), u = unite(p);
   document.getElementById("accueil").hidden = true;
   document.getElementById("fiche").hidden = false;
   document.getElementById("f-nom").textContent = f.properties.n;
   document.getElementById("f-lieu").textContent = `${typeFr(f.properties.t)} · ${f.properties.r ? f.properties.r + " · " : ""}${PAYS[f.properties.iso]}`;
+  if (!etat.param) {
+    document.getElementById("f-valeur").textContent = "";
+    document.getElementById("f-moyenne").textContent = "Choisissez maintenant un paramètre en haut de la page.";
+    document.getElementById("f-graphique").innerHTML = "";
+    document.getElementById("f-etat").textContent = "";
+    return;
+  }
+  const p = etat.param, d = decimales(p), u = unite(p);
   document.getElementById("f-valeur").textContent = `${fmt(valeurZone(f, p, etat.periode), d)} ${u}`;
   document.getElementById("f-moyenne").textContent = `${PARAMS[p].titre}, ${texteperiode(etat.periode).toLowerCase()}`
     + (etat.periode === "moy" ? "" : ` (moyenne de la période : ${fmt(valeurZone(f, p, "moy"), d)} ${u})`);
@@ -202,7 +236,7 @@ async function zonesDetaillees(iso) {
 
 async function telecharger(format) {
   const f = etat.choisie;
-  if (!f) return;
+  if (!pret()) return;
   const boutons = document.querySelectorAll(".telecharger button");
   const msg = document.getElementById("f-etat");
   boutons.forEach((b) => (b.disabled = true));
@@ -227,7 +261,7 @@ async function telecharger(format) {
     console.error(e);
     msg.textContent = `La carte n'a pas pu être produite : ${e.message}`;
   } finally {
-    boutons.forEach((b) => (b.disabled = false));
+    boutons.forEach((b) => (b.disabled = !pret()));
   }
 }
 

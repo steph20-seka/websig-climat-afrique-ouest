@@ -28,6 +28,8 @@ main { flex: 1; display: flex; min-height: 0; }
 .legende b { display: block; margin-bottom: 4px; }
 .legende i { display: inline-block; width: 18px; height: 12px; margin-right: 6px; vertical-align: -2px; border: 1px solid #999; }
 .leaflet-tooltip { font-size: 12px; }
+.fond-gris { filter: grayscale(1) brightness(1.06) contrast(0.85); }
+.telecharger button:disabled { background: #b9c9bb; cursor: not-allowed; }
 @media (max-width: 760px) {
   main { flex-direction: column; }
   #panneau { width: 100%; max-height: 45%; border-left: none; border-top: 1px solid #ddd; }
