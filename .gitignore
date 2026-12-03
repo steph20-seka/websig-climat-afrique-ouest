@@ -3,3 +3,4 @@ donnees/gadm/
 *.qgz~
 __pycache__/
 .vercel
+donnees/_reprise_params/
