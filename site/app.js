@@ -13,7 +13,7 @@ const logo = new Image();
 logo.src = "img/logo-ccnts.png";
 
 const fmt = (v, d) => (v == null || Number.isNaN(v) ? "–" : v.toLocaleString("fr-FR", { maximumFractionDigits: d, minimumFractionDigits: d }));
-const decimales = (p) => (["PRECTOTCORR", "EVLAND"].includes(p) ? 0 : p === "GWETROOT" ? 2 : 1);
+const decimales = (p) => PARAMS[p].dec ?? 1;
 const unite = (p) => (PARAMS[p].legende.match(/\(([^)]+)\)/) || ["", ""])[1];
 
 async function charger() {
@@ -23,14 +23,9 @@ async function charger() {
   ]);
   etat.stations = stations;
   etat.zones = zones;
-  // Moyenne de la période par station et paramètre.
+  stations.params = stations.params.filter((p) => PARAMS[p]);
+  stations.v = {};
   stations.moy = {};
-  for (const p of stations.params) {
-    stations.moy[p] = stations.v[p].map((serie) => {
-      const ok = serie.filter((x) => x != null);
-      return ok.length ? ok.reduce((a, b) => a + b, 0) / ok.length : null;
-    });
-  }
   // Stations de chaque zone : celles qui tombent dedans, sinon la plus proche.
   const n = stations.lon.length;
   for (const f of zones.features) {
@@ -53,6 +48,22 @@ async function charger() {
     f.stations = dedans;
   }
   initInterface();
+}
+
+// Séries d'un paramètre (data/params/<code>.json), chargées au premier choix puis gardées en mémoire.
+const enCours = {};
+function chargerParam(p) {
+  if (etat.stations.v[p]) return Promise.resolve();
+  if (!enCours[p]) {
+    enCours[p] = fetch(`data/params/${p}.json`).then((r) => r.json()).then((series) => {
+      etat.stations.v[p] = series;
+      etat.stations.moy[p] = series.map((serie) => {
+        const ok = serie.filter((x) => x != null);
+        return ok.length ? ok.reduce((a, b) => a + b, 0) / ok.length : null;
+      });
+    });
+  }
+  return enCours[p];
 }
 
 function valeurStation(i, p, periode) {
@@ -95,12 +106,23 @@ function initInterface() {
   const vide = new Option("Choisir un paramètre…", "");
   vide.disabled = true;
   selP.add(vide);
-  for (const p of etat.stations.params) selP.add(new Option(PARAMS[p].titre, p));
+  // Paramètres rangés par thème.
+  for (const [theme, codes] of GROUPES) {
+    const g = document.createElement("optgroup");
+    g.label = theme;
+    for (const p of codes) if (etat.stations.params.includes(p)) g.appendChild(new Option(PARAMS[p].titre, p));
+    if (g.children.length) selP.appendChild(g);
+  }
   selP.value = "";
   const selA = document.getElementById("annee");
   selA.add(new Option(texteperiode("moy"), "moy"));
   etat.stations.annees.forEach((a, i) => selA.add(new Option(String(a), i)));
-  selP.onchange = () => { etat.param = selP.value; rafraichir(); };
+  selP.onchange = async () => {
+    const p = selP.value;
+    selP.disabled = true;
+    try { await chargerParam(p); etat.param = p; } finally { selP.disabled = false; }
+    rafraichir();
+  };
   selA.onchange = () => { etat.periode = selA.value === "moy" ? "moy" : +selA.value; rafraichir(); };
 
   const dl = document.getElementById("zones");
@@ -154,8 +176,8 @@ function initInterface() {
   rafraichir();
 }
 
-// Les couleurs n'apparaissent qu'une fois la zone et le paramètre choisis.
-const pret = () => Boolean(etat.param && etat.choisie);
+// Les couleurs n'apparaissent qu'une fois la zone et le paramètre choisis (et ses données chargées).
+const pret = () => Boolean(etat.param && etat.choisie && etat.stations.v[etat.param]);
 
 function rafraichir() {
   const boutons = document.querySelectorAll(".telecharger button");
