@@ -1,0 +1,5 @@
+donnees/gadm/
+*.part
+*.qgz~
+__pycache__/
+.vercel

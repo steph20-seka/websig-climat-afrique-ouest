@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Atlas climatique de l'Afrique de l'Ouest · CCNTS</title>
+  <meta name="description" content="Carte interactive des données climatiques NASA POWER 2001-2024 sur 11 pays d'Afrique de l'Ouest, avec téléchargement de la carte de chaque zone.">
+  <link rel="icon" href="img/logo-ccnts.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <img src="img/logo-ccnts.png" alt="CCNTS">
+    <div class="titres">
+      <h1>Atlas climatique de l'Afrique de l'Ouest</h1>
+      <p>Données NASA POWER (MERRA-2), 2001-2024 · 11 pays</p>
+    </div>
+    <div class="choix">
+      <label>Paramètre <select id="param"></select></label>
+      <label>Période <select id="annee"></select></label>
+      <label class="recherche">Zone <input id="recherche" list="zones" placeholder="Nom de la zone…" autocomplete="off"></label>
+      <datalist id="zones"></datalist>
+    </div>
+  </header>
+  <main>
+    <div id="carte"></div>
+    <aside id="panneau">
+      <div id="accueil">
+        <h2>Comment l'utiliser</h2>
+        <p>Choisissez un paramètre et une période, puis cliquez sur une zone de la carte (ou cherchez son nom en haut).</p>
+        <p>Pour chaque zone, vous voyez sa valeur, son évolution de 2001 à 2024, et vous pouvez télécharger sa carte au format PNG ou PDF.</p>
+        <p class="note">Les valeurs viennent de la grille NASA POWER (environ 55 km) : elles décrivent le climat régional, pas le détail local. Les maximums et minimums sont les extrêmes de chaque année.</p>
+      </div>
+      <div id="fiche" hidden>
+        <h2 id="f-nom"></h2>
+        <p id="f-lieu" class="lieu"></p>
+        <p class="valeur"><span id="f-valeur"></span></p>
+        <p id="f-moyenne" class="moyenne"></p>
+        <svg id="f-graphique" viewBox="0 0 300 130" role="img" aria-label="Évolution annuelle"></svg>
+        <div class="telecharger">
+          <p>Carte de la zone (modèle CCNTS)</p>
+          <button id="btn-png">Télécharger en PNG</button>
+          <button id="btn-pdf">Télécharger en PDF</button>
+          <p id="f-etat" class="etat"></p>
+        </div>
+      </div>
+    </aside>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/proj4@2.11.0/dist/proj4.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="params.js"></script>
+  <script src="mise_en_page.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; font-family: Arial, Helvetica, sans-serif; color: #222; }
+body { display: flex; flex-direction: column; }
+header { display: flex; align-items: center; gap: 14px; padding: 8px 16px; border-bottom: 3px solid #e8762c; background: #fff; flex-wrap: wrap; }
+header img { height: 46px; }
+header h1 { font-size: 18px; margin: 0; color: #1f6b2c; }
+header p { margin: 2px 0 0; font-size: 12px; color: #666; }
+.choix { margin-left: auto; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.choix label { font-size: 12px; color: #444; display: flex; flex-direction: column; gap: 2px; }
+.choix select, .choix input { font-size: 13px; padding: 5px 6px; border: 1px solid #bbb; border-radius: 3px; min-width: 150px; }
+.choix .recherche input { min-width: 220px; }
+main { flex: 1; display: flex; min-height: 0; }
+#carte { flex: 1; }
+#panneau { width: 330px; border-left: 1px solid #ddd; padding: 14px 16px; overflow-y: auto; background: #fafafa; }
+#panneau h2 { font-size: 17px; margin: 0 0 4px; }
+#panneau p { font-size: 13px; line-height: 1.45; }
+.note { color: #666; font-size: 12px !important; border-left: 3px solid #e8762c; padding-left: 8px; }
+.lieu { color: #666; margin-top: 0; }
+.valeur { font-size: 26px !important; font-weight: bold; margin: 10px 0 2px; color: #1f6b2c; }
+.moyenne { color: #555; margin-top: 0; }
+#f-graphique { width: 100%; background: #fff; border: 1px solid #e3e3e3; border-radius: 3px; }
+.telecharger { margin-top: 14px; padding-top: 10px; border-top: 1px solid #ddd; }
+.telecharger p { margin: 0 0 8px; font-weight: bold; }
+.telecharger button { display: block; width: 100%; margin-bottom: 8px; padding: 9px; font-size: 13px; border: none; border-radius: 3px; background: #1f6b2c; color: #fff; cursor: pointer; }
+.telecharger button:disabled { background: #9bb79f; cursor: wait; }
+.etat { font-weight: normal !important; color: #666; font-size: 12px !important; }
+.legende { background: #fff; padding: 8px 10px; border-radius: 3px; box-shadow: 0 1px 4px rgba(0,0,0,.25); font-size: 12px; line-height: 1.6; max-width: 230px; }
+.legende b { display: block; margin-bottom: 4px; }
+.legende i { display: inline-block; width: 18px; height: 12px; margin-right: 6px; vertical-align: -2px; border: 1px solid #999; }
+.leaflet-tooltip { font-size: 12px; }
+@media (max-width: 760px) {
+  main { flex-direction: column; }
+  #panneau { width: 100%; max-height: 45%; border-left: none; border-top: 1px solid #ddd; }
+  .choix { margin-left: 0; }
+}
