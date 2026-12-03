@@ -100,12 +100,22 @@ function initInterface() {
   const dl = document.getElementById("zones");
   const index = new Map();
   for (const f of etat.zones.features) {
-    const label = `${f.properties.n} (${f.properties.t}, ${PAYS[f.properties.iso]})`;
+    const label = `${f.properties.n} (${typeFr(f.properties.t)}, ${PAYS[f.properties.iso]})`;
     index.set(label, f);
     dl.appendChild(new Option(label));
   }
   const rech = document.getElementById("recherche");
-  rech.onchange = () => { const f = index.get(rech.value); if (f) { choisir(f); carte.fitBounds(L.geoJSON(f).getBounds(), { maxZoom: 10 }); } };
+  // Recherche sans tenir compte des accents ni des majuscules (« Bouaké » trouve « Bouake »).
+  const simple = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  rech.onchange = () => {
+    let f = index.get(rech.value);
+    if (!f) {
+      const q = simple(rech.value);
+      f = etat.zones.features.find((z) => simple(z.properties.n) === q)
+        || etat.zones.features.find((z) => simple(z.properties.n).startsWith(q));
+    }
+    if (f) { choisir(f); carte.fitBounds(L.geoJSON(f).getBounds(), { maxZoom: 10 }); }
+  };
 
   carte = L.map("carte", { preferCanvas: true }).setView([12.5, -3], 5);
   L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
@@ -156,7 +166,7 @@ function afficherFiche(f) {
   document.getElementById("accueil").hidden = true;
   document.getElementById("fiche").hidden = false;
   document.getElementById("f-nom").textContent = f.properties.n;
-  document.getElementById("f-lieu").textContent = `${f.properties.t} · ${f.properties.r ? f.properties.r + " · " : ""}${PAYS[f.properties.iso]}`;
+  document.getElementById("f-lieu").textContent = `${typeFr(f.properties.t)} · ${f.properties.r ? f.properties.r + " · " : ""}${PAYS[f.properties.iso]}`;
   document.getElementById("f-valeur").textContent = `${fmt(valeurZone(f, p, etat.periode), d)} ${u}`;
   document.getElementById("f-moyenne").textContent = `${PARAMS[p].titre}, ${texteperiode(etat.periode).toLowerCase()}`
     + (etat.periode === "moy" ? "" : ` (moyenne de la période : ${fmt(valeurZone(f, p, "moy"), d)} ${u})`);

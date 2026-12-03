@@ -78,17 +78,19 @@ function couleursClasses(palette, n) {
   return Array.from({ length: n }, (_, i) => palette[Math.round((i * 4) / (n - 1))]);
 }
 
+// Intervalle des graduations : 3 coordonnées par côté, pas trop près des coins ; à défaut 4, puis 2.
 function _intervalle(lo, hi) {
   const marge = (hi - lo) * 0.06;
-  const essais = [20, 30, 15, 10, 40, 60, 5, 45, 90, 120];
-  for (const m of essais) {
-    const s = m / 60, ticks = [];
-    for (let k = Math.ceil(lo / s); k <= Math.floor(hi / s); k++) ticks.push(k * s);
-    if (ticks.length === 3 && ticks.every((t) => t >= lo + marge && t <= hi - marge)) return s;
-  }
-  for (const m of essais) {
+  const essais = [20, 30, 15, 10, 5, 40, 60, 2, 3, 1, 45, 90, 120];
+  const compte = (m) => {
     const s = m / 60;
-    if (Math.floor(hi / s) - Math.ceil(lo / s) + 1 === 3) return s;
+    let n = 0;
+    for (let k = Math.ceil(lo / s); k <= Math.floor(hi / s); k++) if (k * s >= lo + marge && k * s <= hi - marge) n++;
+    return n;
+  };
+  for (const voulu of [3, 4, 2]) {
+    const m = essais.find((x) => compte(x) === voulu);
+    if (m) return m / 60;
   }
   return 1 / 3;
 }
@@ -245,8 +247,11 @@ function dessinerCarte(o) {
     if (!cand.length) continue;
     const mx = cand.reduce((s, c) => s + c[0], 0) / cand.length, my = cand.reduce((s, c) => s + c[1], 0) / cand.length;
     cand.sort((p, q) => (p[0] - mx) ** 2 + (p[1] - my) ** 2 - ((q[0] - mx) ** 2 + (q[1] - my) ** 2));
-    const [px, py] = geoPx(...cand[0]);
-    if (px < mm(F.x + 8) || px > mm(F.x + F.w - 8) || py < mm(F.y + 4) || py > mm(F.y + F.h - 4)) continue;
+    let [px, py] = geoPx(...cand[0]);
+    if (px < mm(F.x) || px > mm(F.x + F.w) || py < mm(F.y + 4) || py > mm(F.y + F.h - 4)) continue;
+    // nom gardé entier dans le cadre
+    const demi = ctx.measureText(v.properties.n).width / 2;
+    px = Math.min(Math.max(px, mm(F.x + 2) + demi), mm(F.x + F.w - 2) - demi);
     ctx.lineWidth = mm(0.8);
     ctx.strokeStyle = "#fff";
     ctx.strokeText(v.properties.n, px, py);

@@ -25,6 +25,10 @@ const TYPES = {
   "arrondissement": ["de l'arrondissement", "arrondissements voisins"],
   "sous-préfecture": ["de la sous-préfecture", "sous-préfectures voisines"],
   "sous-prefecture": ["de la sous-préfecture", "sous-préfectures voisines"],
+  "sub-prefecture": ["de la sous-préfecture", "sous-préfectures voisines"],
+  "arrondissment": ["de l'arrondissement", "arrondissements voisins"],
+  "municipality": ["du district", "districts voisins"],
+  "metropolis": ["du district", "districts voisins"],
   "commune": ["de la commune", "communes voisines"],
   "commune rurale": ["de la commune", "communes voisines"],
   "commune urbaine": ["de la commune", "communes voisines"],
@@ -41,8 +45,21 @@ const TYPES = {
   "region": ["de la région", "régions voisines"],
 };
 
+// Nom français du type, pour l'affichage.
+const TYPES_FR = {
+  "sub-prefecture": "Sous-préfecture", "arrondissment": "Arrondissement", "chiefdom": "Chefferie",
+  "municipality": "District", "metropolis": "District", "municipal": "District", "metropolitan": "District",
+  "na": "Commune", "": "Zone",
+};
+
+function typeFr(type) {
+  return TYPES_FR[(type || "").toLowerCase().trim()] || type;
+}
+
 function typeInfo(type) {
-  return TYPES[(type || "").toLowerCase().trim()] || ["de la zone", "zones voisines"];
+  const t = (type || "").toLowerCase().trim();
+  if (t === "na") return TYPES.commune;                // Bénin : communes sans type dans GADM
+  return TYPES[t] || ["de la zone", "zones voisines"];
 }
 
 function deNom(nom) {
